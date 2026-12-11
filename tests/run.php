@@ -890,11 +890,29 @@ $tests['settings: a switch saved as an empty string is OFF, not the default'] = 
     // "Show where to watch" off still showed the channel and its Watch button.
     $store = function (array $values) {
         return new class($values) implements \Flarum\Settings\SettingsRepositoryInterface {
-            public function __construct(private array $v) {}
-            public function all(): array { return $this->v; }
-            public function get(string $key, $default = null): mixed { return array_key_exists($key, $this->v) ? $this->v[$key] : $default; }
-            public function set(string $key, mixed $value): void { $this->v[$key] = $value; }
-            public function delete(string $keyLike): void { unset($this->v[$keyLike]); }
+            public function __construct(private array $v)
+            {
+            }
+
+            public function all(): array
+            {
+                return $this->v;
+            }
+
+            public function get(string $key, $default = null): mixed
+            {
+                return array_key_exists($key, $this->v) ? $this->v[$key] : $default;
+            }
+
+            public function set(string $key, mixed $value): void
+            {
+                $this->v[$key] = $value;
+            }
+
+            public function delete(string $keyLike): void
+            {
+                unset($this->v[$keyLike]);
+            }
         };
     };
     $p = \ErnestDefoe\Gameday\Service\Settings::PREFIX;

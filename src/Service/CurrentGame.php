@@ -303,8 +303,7 @@ class CurrentGame
             Discussion::query()
                 ->whereVisibleTo($actor)
                 ->whereIn('id', $discussionIds)
-                ->get(['id', 'slug', 'title', 'comment_count'])
-            as $discussion
+                ->get(['id', 'slug', 'title', 'comment_count']) as $discussion
         ) {
             $out[(int) $discussion->id] = [
                 'id' => (int) $discussion->id,
