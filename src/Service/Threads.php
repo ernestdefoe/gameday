@@ -71,6 +71,7 @@ class Threads
         protected BoxScore $boxScore,
         protected ExtensionManager $extensions,
         protected Config $config,
+        protected LoggerInterface $log,
         protected Sports $sports = new Sports()
     ) {
     }
@@ -131,7 +132,7 @@ class Threads
                     $opened++;
                 }
             } catch (\Throwable $e) {
-                resolve(LoggerInterface::class)->error("[gameday] could not open a thread for event {$game->id}: {$e->getMessage()}");
+                $this->log->error("[gameday] could not open a thread for event {$game->id}: {$e->getMessage()}");
             }
         }
 

@@ -26,6 +26,11 @@
         "flarum/core": "^2.0",
         "ernestdefoe/picks": "^2.0"
     },
+    "suggest": {
+        "ernestdefoe/bespoke": "The scoreboard as a Bespoke widget",
+        "fof/seo": "A scoreboard share image for game threads",
+        "ernestdefoe/page-builder": "Scoreboard and top-performer blocks for Page Builder"
+    },
     "autoload": {
         "psr-4": {
             "ErnestDefoe\\Gameday\\": "src/"
@@ -47,7 +52,12 @@
             },
             "optional-dependencies": [
                 "flarum/tags",
-                "flarum/sticky"
+                "flarum/sticky",
+                "flarum/markdown",
+                "flarum/bbcode",
+                "fof/seo",
+                "ernestdefoe/page-builder",
+                "ernestdefoe/bespoke"
             ]
         }
     },

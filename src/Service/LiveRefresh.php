@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace ErnestDefoe\Gameday\Service;
 
 use Illuminate\Contracts\Cache\Repository as Cache;
+use Illuminate\Contracts\Container\Container;
 
 /**
  * Pull fresh numbers from the feed on the way to drawing the board.
@@ -49,7 +50,8 @@ class LiveRefresh
 
     private const EVENT = '\\Resofire\\Picks\\PickEvent';
 
-    public function __construct(protected Cache $cache)
+    /** The container makes Picks' sync service, named as a string because older Picks lack it. */
+    public function __construct(protected Cache $cache, protected Container $container)
     {
     }
 
@@ -83,7 +85,7 @@ class LiveRefresh
         }
 
         try {
-            resolve(self::SYNC)->syncFromEspn();
+            $this->container->make(self::SYNC)->syncFromEspn();
         } catch (\Throwable $e) {
             // Swallowed on purpose. The scheduled run is what is expected to
             // surface a persistent feed problem, with the status code the

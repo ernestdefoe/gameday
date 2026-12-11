@@ -121,40 +121,25 @@ $extenders = [
 ];
 
 /*
- * The scoreboard as a Page Builder block — only where Page Builder is installed.
+ * Two integrations, each registered only while its extension is enabled. The
+ * closures run only then, so their classes (a Page Builder block base class, an
+ * fof/seo interface) are never loaded on a forum without them.
  *
- * 🚨 Guarded on the EXTENDER's class, not on the extension being enabled. This
- * file is read at boot, before anything knows which extensions are on, and
- * naming a class from an extension that is not installed is a fatal at compile
- * time rather than a missing block. The block class itself is never mentioned
- * outside this branch for the same reason: it extends a Page Builder base class
- * that would not be there to extend.
+ * - The scoreboard and top performers as Page Builder blocks.
+ * - What a shared game thread looks like outside the site: a scoreboard
+ *   instead of the site's own logo, which was identical for all 717 fixtures.
  *
- * Bespoke needs no counterpart — its widgets are registered entirely from the
+ * Bespoke needs no counterpart: its widgets are registered entirely from the
  * JavaScript, through a queue it drains itself.
  */
-if (class_exists(\Ernestdefoe\PageBuilder\Extend\PageBuilderBlock::class)) {
-    $extenders[] = new \Ernestdefoe\PageBuilder\Extend\PageBuilderBlock(
-        \ErnestDefoe\Gameday\Block\ScoreboardBlock::class
-    );
-
-    $extenders[] = new \Ernestdefoe\PageBuilder\Extend\PageBuilderBlock(
-        \ErnestDefoe\Gameday\Block\PerformersBlock::class
-    );
-}
-
-/*
- * What a shared game thread looks like outside the site — a scoreboard instead
- * of the site's own logo, which was identical for all 717 fixtures.
- *
- * 🚨 Guarded on the EXTENDER's class, and the driver is named only inside the
- * branch: it implements an interface that belongs to fof/seo, and naming it on
- * a site without that extension is a fatal at load time rather than a missing
- * share image.
- */
-if (class_exists(\FoF\Seo\Extend\SEO::class)) {
-    $extenders[] = (new \FoF\Seo\Extend\SEO())
-        ->addExtender('ernestdefoe-gameday-thread', \ErnestDefoe\Gameday\Seo\GameThreadPage::class);
-}
+$extenders[] = (new Extend\Conditional())
+    ->whenExtensionEnabled('ernestdefoe-page-builder', fn () => [
+        new \Ernestdefoe\PageBuilder\Extend\PageBuilderBlock(\ErnestDefoe\Gameday\Block\ScoreboardBlock::class),
+        new \Ernestdefoe\PageBuilder\Extend\PageBuilderBlock(\ErnestDefoe\Gameday\Block\PerformersBlock::class),
+    ])
+    ->whenExtensionEnabled('fof-seo', fn () => [
+        (new \FoF\Seo\Extend\SEO())
+            ->addExtender('ernestdefoe-gameday-thread', \ErnestDefoe\Gameday\Seo\GameThreadPage::class),
+    ]);
 
 return $extenders;

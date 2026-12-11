@@ -37,6 +37,8 @@ final class Words
             return (self::$translate)($id, $params);
         }
 
+        // Static on purpose: value objects and blocks call it in ~70 places,
+        // and use() swaps the translator in unit tests.
         return resolve(TranslatorInterface::class)->trans($id, $params);
     }
 

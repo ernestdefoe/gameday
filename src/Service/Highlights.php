@@ -6,6 +6,7 @@ namespace ErnestDefoe\Gameday\Service;
 
 use Carbon\Carbon;
 use ErnestDefoe\Gameday\GamedayThread;
+use Illuminate\Contracts\Container\Container;
 
 /**
  * Asks Picks for the highlight clips of games that have a thread.
@@ -35,7 +36,8 @@ class Highlights
 
     private const EVENT = '\\Resofire\\Picks\\PickEvent';
 
-    public function __construct(protected Settings $settings)
+    /** The container makes Picks' highlights service, named as a string because older Picks lack it. */
+    public function __construct(protected Settings $settings, protected Container $container)
     {
     }
 
@@ -48,7 +50,7 @@ class Highlights
             return $out;
         }
 
-        $service = resolve(self::SERVICE);
+        $service = $this->container->make(self::SERVICE);
         $model = self::EVENT;
 
         $ids = GamedayThread::query()
