@@ -1,3 +1,4 @@
+import { fromStart, scrollStart, setScrollStart } from '../common/kit/rtl';
 /**
  * The scoreboard strip, advancing on its own.
  *
@@ -126,15 +127,19 @@ export function startTicker(strip: HTMLElement): void {
      * the first step "advanced" to card one, which was already showing. It
      * looked like a ticker that had not started.
      */
+    // Distances from the first card's start edge and from the strip's scroll start, so they hold right to
+    // left too (there scrollLeft runs negative and offsetLeft counts from the other side).
     const cards = Array.from(strip.children) as HTMLElement[];
-    const base = cards.length ? cards[0].offsetLeft : 0;
+    const first = cards.length ? cards[0].getBoundingClientRect() : null;
+    const along = (card: HTMLElement) => (first ? fromStart(card.getBoundingClientRect(), first, strip) : 0);
+    const at = scrollStart(strip);
 
-    const next = cards.find((card) => card.offsetLeft - base > strip.scrollLeft + 4);
+    const next = cards.find((card) => along(card) > at + 4);
 
     // Past the last card, back to the first — a loop, because a ticker that
     // stops at the end is a ticker that is blank for everyone who arrives late.
-    const left = !next || next.offsetLeft - base > max ? 0 : next.offsetLeft - base;
+    const to = !next || along(next) > max ? 0 : along(next);
 
-    strip.scrollTo({ left, behavior: 'smooth' });
+    setScrollStart(strip, to, 'smooth');
   }, TICK_MS);
 }

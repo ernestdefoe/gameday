@@ -607,7 +607,8 @@
  */
 .GamedayReactions--detached .GamedayReactions-bar {
   position: fixed;
-  inset: auto 16px 42px auto;
+  inset-block: auto 42px;
+  inset-inline: auto 16px;
   z-index: 6;
   gap: 4px;
   padding: 5px 8px;
@@ -622,7 +623,7 @@
 // On a phone the detached bar would sit on top of the reply controls; keep it
 // tighter to the corner and smaller.
 @media (max-width: 640px) {
-  .GamedayReactions--detached .GamedayReactions-bar { inset: auto 10px 34px auto; }
+  .GamedayReactions--detached .GamedayReactions-bar { inset-block: auto 34px; inset-inline: auto 10px; }
 }
 
 /*
@@ -858,7 +859,7 @@ html[data-theme^='dark'] .GamedayWidget-crest {
 .GamedayWidget-side--ball .GamedayWidget-team { color: var(--gdw-ball); }
 
 .GamedayWidget-score {
-  margin-left: auto;
+  margin-inline-start: auto;
   font-size: 1.3rem;
   font-weight: 800;
   // Tabular figures, so a 7 becoming a 10 does not shift the row it is in.
@@ -916,7 +917,7 @@ html[data-theme^='dark'] .GamedayWidget-crest {
 }
 
 .GamedayWidget-count {
-  margin-left: auto;
+  margin-inline-start: auto;
   font-variant-numeric: tabular-nums;
   color: var(--muted-color);
 }
@@ -1129,7 +1130,7 @@ html[data-theme^='dark'] .GdPerformers { .gdp-dark(); }
   position: absolute;
   z-index: -1;
   top: -30px;
-  left: -24px;
+  inset-inline-start: -24px;
   width: 168px;
   height: 168px;
   object-fit: contain;
@@ -1216,7 +1217,7 @@ html[data-theme^='dark'] .GdPerformers { .gdp-dark(); }
 .GdPerformers-starPhoto {
   position: absolute;
   z-index: 0;
-  right: -10px;
+  inset-inline-end: -10px;
   bottom: -6px;
   width: 156px;
   height: auto;
@@ -1290,7 +1291,7 @@ html[data-theme^='dark'] .GdPerformers { .gdp-dark(); }
 
 .GdPerformers-crest {
   position: absolute;
-  right: -3px;
+  inset-inline-end: -3px;
   bottom: -3px;
   width: 20px;
   height: 20px;
@@ -1357,7 +1358,7 @@ html[data-theme^='dark'] .GdPerformers { .gdp-dark(); }
   .GdPerformers-row { grid-template-columns: 1.2rem 38px 1fr; }
   .GdPerformers-face, .GdPerformers-photo { width: 38px; height: 38px; }
   // The stat line moves under the name rather than being cut in half.
-  .GdPerformers-line { grid-column: 2 / -1; text-align: left; padding-top: 2px; }
+  .GdPerformers-line { grid-column: 2 / -1; text-align: start; padding-top: 2px; }
 }
 
 @media (max-width: 560px) {
@@ -1382,7 +1383,7 @@ html[data-theme^='dark'] .GdPerformers { .gdp-dark(); }
 
 .item-gamedayCrest {
   position: absolute;
-  right: 0;
+  inset-inline-end: 0;
   top: 50%;
   transform: translateY(-50%);
   pointer-events: none;
@@ -1403,7 +1404,7 @@ html[data-theme^='dark'] .GdPerformers { .gdp-dark(); }
 // 🚨 Only on a hero that HAS one: the hero is core's, shared with every
 // discussion, and an unscoped rule wrapped every title on the site 136px early.
 .DiscussionHero-items:has(> .item-gamedayCrest) > .item-title {
-  padding-right: 136px;
+  padding-inline-end: 136px;
 }
 
 @media (max-width: 767px) {
@@ -1413,7 +1414,7 @@ html[data-theme^='dark'] .GdPerformers { .gdp-dark(); }
   }
 
   .DiscussionHero-items:has(> .item-gamedayCrest) > .item-title {
-    padding-right: 84px;
+    padding-inline-end: 84px;
   }
 }
 
@@ -1693,14 +1694,15 @@ html .GamedayWatch a.GamedayWatch-button:not(.Button),
 .GamedayClip-play {
   position: absolute;
   top: 50%;
-  left: 50%;
+  inset-inline-start: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
   width: 46px;
   height: 46px;
-  margin: -23px 0 0 -23px;
-  padding-left: 3px;
+  margin-block: -23px 0;
+  margin-inline: -23px 0;
+  padding-inline-start: 3px;
   border-radius: 50%;
   background: rgba(0, 0, 0, .62);
   color: #fff;
@@ -1709,7 +1711,7 @@ html .GamedayWatch a.GamedayWatch-button:not(.Button),
 
 .GamedayClip-time {
   position: absolute;
-  right: 8px;
+  inset-inline-end: 8px;
   bottom: 8px;
   padding: 1px 6px;
   border-radius: 4px;
