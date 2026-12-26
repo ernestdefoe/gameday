@@ -7,6 +7,9 @@ namespace ErnestDefoe\Gameday\Service;
 use Flarum\Foundation\Config;
 use Flarum\Foundation\Paths;
 use GuzzleHttp\Client;
+use GuzzleHttp\Handler\CurlHandler;
+use GuzzleHttp\Psr7\FnStream;
+use GuzzleHttp\Psr7\Utils;
 
 /**
  * The picture that appears when somebody shares a game thread.
@@ -29,8 +32,16 @@ class ShareCard
     private const FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf';
     private const FONT_REGULAR = '/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf';
 
-    public function __construct(protected Paths $paths, protected Config $config)
+    /** @var callable */
+    private $handler;
+
+    /**
+     * cURL by name: Guzzle's own choice can be PHP's streams, which look the
+     * host up again instead of using the address that was checked.
+     */
+    public function __construct(protected Paths $paths, protected Config $config, ?callable $handler = null)
     {
+        $this->handler = $handler ?? new CurlHandler();
     }
 
     public function directory(): string
@@ -243,10 +254,12 @@ class ShareCard
     protected function fetchPublic(string $url, int $maxBytes): ?string
     {
         $parts = parse_url($url);
-        $host = strtolower(rtrim((string) ($parts['host'] ?? ''), '.'));
+        $host = strtolower((string) ($parts['host'] ?? ''));
         $port = (int) ($parts['port'] ?? 443);
 
-        if (($parts['scheme'] ?? '') !== 'https' || $host === '' || $port !== 443 || isset($parts['user'])) {
+        if (($parts['scheme'] ?? '') !== 'https' || $host === '' || $port !== 443 || isset($parts['user'])
+            // cURL takes a host with a dot at the end for another one than the addresses were given for.
+            || str_ends_with($host, '.') || ! function_exists('curl_init')) {
             return null;
         }
 
@@ -255,13 +268,25 @@ class ShareCard
             return null;
         }
 
+        $bytes = '';
+
         try {
-            $response = (new Client())->get($url, [
+            $response = (new Client(['handler' => $this->handler]))->get($url, [
                 'timeout' => 8,
                 'connect_timeout' => 4,
                 'allow_redirects' => false,
                 'http_errors' => false,
-                'stream' => true,
+                // A proxy would look the host up again.
+                'proxy' => '',
+                // Taking less than it was given makes cURL hang up.
+                'sink' => FnStream::decorate(Utils::streamFor(''), ['write' => function (string $part) use (&$bytes, $maxBytes): int {
+                    if (strlen($bytes) + strlen($part) > $maxBytes) {
+                        return 0;
+                    }
+                    $bytes .= $part;
+
+                    return strlen($part);
+                }]),
                 'curl' => [
                     CURLOPT_RESOLVE => [$host.':443:'.implode(',', $ips)],
                     CURLOPT_PROTOCOLS => CURLPROTO_HTTPS,
@@ -270,15 +295,6 @@ class ShareCard
 
             if ($response->getStatusCode() !== 200) {
                 return null;
-            }
-
-            $body = $response->getBody();
-            $bytes = '';
-            while (! $body->eof()) {
-                $bytes .= $body->read(65536);
-                if (strlen($bytes) > $maxBytes) {
-                    return null;
-                }
             }
         } catch (\Throwable $e) {
             return null;
@@ -334,33 +350,24 @@ class ShareCard
 
     public static function isPublicIp(string $ip): bool
     {
-        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4)) {
-            // 100.64.0.0/10 (carrier-grade NAT) is not covered by PHP's filters.
-            if ((ip2long($ip) & 0xFFC00000) === 0x64400000) {
-                return false;
-            }
-
-            return (bool) filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
-        }
-
-        $packed = @inet_pton($ip);
-        if ($packed === false || strlen($packed) !== 16) {
+        // GLOBAL_RANGE also rules out CGNAT, documentation and IPv4-mapped IPv6 addresses.
+        if (! filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_GLOBAL_RANGE | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
             return false;
         }
 
-        $hex = bin2hex($packed);
-        if (str_starts_with($hex, '00000000000000000000ffff')) {
-            return self::isPublicIp((string) long2ip((int) hexdec(substr($hex, 24, 8))));
-        }
-        if (preg_match('/^0{31}[01]$/', $hex)) {
-            return false; // :: and ::1
-        }
-        $first = hexdec(substr($hex, 0, 4));
-        if (($first & 0xFE00) === 0xFC00 || ($first & 0xFF00) === 0xFF00 || ($first & 0xFFC0) === 0xFE80) {
-            return false; // ULA, multicast, link-local
+        $bytes = (string) inet_pton($ip);
+
+        if (strlen($bytes) === 4) {
+            // Multicast and above; Azure's internal service has a public-looking address.
+            return ord($bytes[0]) < 224 && $ip !== '168.63.129.16';
         }
 
-        return (bool) filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE);
+        // Of IPv6, the public space only (2000::/3), without the parts that
+        // carry an IPv4 address inside (Teredo, 6to4) and the one for examples.
+        return (ord($bytes[0]) & 0xE0) === 0x20
+            && ! str_starts_with($bytes, "\x20\x01\x00\x00")
+            && ! str_starts_with($bytes, "\x20\x02")
+            && ! (str_starts_with($bytes, "\x3F\xFF") && ord($bytes[2]) < 0x10);
     }
 
     /** Centred text, measured rather than guessed at. */
